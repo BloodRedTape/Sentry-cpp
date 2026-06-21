@@ -118,6 +118,11 @@ void Client::CaptureLog(LogItem log, HttpClient::ResultCallbackType callback) {
 	Send(envelope_header + "\n" + item_header + "\n" + payload_str + "\n", std::move(callback));
 }
 
+void Client::CaptureTransaction(TransactionEvent event, HttpClient::ResultCallbackType callback) {
+	if (!IsValid()) return;
+	Send(event.ToEnvelopePayload(m_Release, m_Environment, m_Service), std::move(callback));
+}
+
 void Client::CaptureExceptionSync(ExceptionEvent event) {
 	if (!IsValid()) return;
 	Send(event.ToEnvelopePayload(m_Release, m_Environment, m_Service), {});

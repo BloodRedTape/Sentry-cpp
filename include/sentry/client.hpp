@@ -24,6 +24,7 @@ public:
 	void CaptureException(ExceptionEvent event, HttpClient::ResultCallbackType callback = {});
 	void CaptureMessage(MessageEvent event, HttpClient::ResultCallbackType callback = {});
 	void CaptureLog(LogItem log, HttpClient::ResultCallbackType callback = {});
+	void CaptureTransaction(TransactionEvent event, HttpClient::ResultCallbackType callback = {});
 
 	// Synchronous — blocks until sent or timeout. Safe to call from crash handler.
 	void CaptureExceptionSync(ExceptionEvent event);

@@ -22,6 +22,15 @@ std::string GenerateUuid() {
 	return ss.str();
 }
 
+std::string GenerateSpanId() {
+	std::random_device rd;
+	std::mt19937_64 gen(rd());
+	std::uniform_int_distribution<uint64_t> dis;
+	std::ostringstream ss;
+	ss << std::hex << std::setfill('0') << std::setw(16) << dis(gen);
+	return ss.str();
+}
+
 std::string EscapeJson(const std::string& s) {
 	std::ostringstream out;
 	for (unsigned char c : s) {
@@ -87,11 +96,11 @@ std::string StacktraceJson(const std::vector<Sentry::Frame>& frames) {
 	return out.str();
 }
 
-std::string BuildEnvelope(const std::string& event_id, const std::string& environment, const std::string& release, const std::string& payload_json) {
+std::string BuildEnvelope(const std::string& event_id, const std::string& environment, const std::string& release, const std::string& item_type, const std::string& payload_json) {
 	std::string envelope_header = "{\"event_id\":\"" + event_id + "\","
 	                            + "\"environment\":\"" + EscapeJson(environment) + "\","
 	                            + "\"release\":\"" + EscapeJson(release) + "\"}";
-	std::string item_header     = "{\"type\":\"event\",\"length\":" + std::to_string(payload_json.size()) + "}";
+	std::string item_header     = "{\"type\":\"" + item_type + "\",\"length\":" + std::to_string(payload_json.size()) + "}";
 	return envelope_header + "\n" + item_header + "\n" + payload_json + "\n";
 }
 
@@ -138,7 +147,7 @@ std::string ExceptionEvent::ToEnvelopePayload(const std::string& release, const 
 
 	payload << "}";
 
-	return BuildEnvelope(event_id, environment, release, payload.str());
+	return BuildEnvelope(event_id, environment, release, "event", payload.str());
 }
 
 std::string MessageEvent::ToEnvelopePayload(const std::string& release, const std::string& environment, const std::string& service) const {
@@ -162,7 +171,56 @@ std::string MessageEvent::ToEnvelopePayload(const std::string& release, const st
 
 	payload << "}";
 
-	return BuildEnvelope(event_id, environment, release, payload.str());
+	return BuildEnvelope(event_id, environment, release, "event", payload.str());
+}
+
+std::string TransactionEvent::ToEnvelopePayload(const std::string& release, const std::string& environment, const std::string& service) const {
+	std::string event_id   = GenerateUuid();
+	std::string trace_id   = GenerateUuid();
+	std::string root_span  = GenerateSpanId();
+
+	std::ostringstream payload;
+	payload << std::fixed << std::setprecision(6);
+	payload << "{"
+	        << "\"event_id\":\"" << event_id << "\","
+	        << "\"type\":\"transaction\","
+	        << "\"transaction\":\"" << EscapeJson(Name) << "\","
+	        << "\"transaction_info\":{\"source\":\"custom\"},"
+	        << "\"release\":\"" << EscapeJson(release) << "\","
+	        << "\"environment\":\"" << EscapeJson(environment) << "\","
+	        << "\"tags\":" << TagsJson(Tags) << ",";
+
+	if (!service.empty())
+		payload << "\"logger\":\"" << EscapeJson(service) << "\",";
+
+	payload << "\"contexts\":{\"trace\":{"
+	        <<   "\"trace_id\":\"" << trace_id << "\","
+	        <<   "\"span_id\":\"" << root_span << "\","
+	        <<   "\"op\":\"" << EscapeJson(Op) << "\","
+	        <<   "\"status\":\"ok\""
+	        << "}},"
+	        << "\"start_timestamp\":" << StartTimestamp << ","
+	        << "\"timestamp\":" << Timestamp << ","
+	        << "\"spans\":[";
+
+	for (size_t i = 0; i < Spans.size(); ++i) {
+		const auto& s = Spans[i];
+		if (i) payload << ",";
+		payload << "{"
+		        << "\"span_id\":\"" << EscapeJson(s.SpanId.empty() ? GenerateSpanId() : s.SpanId) << "\","
+		        << "\"parent_span_id\":\"" << EscapeJson(s.ParentSpanId.empty() ? root_span : s.ParentSpanId) << "\","
+		        << "\"trace_id\":\"" << trace_id << "\","
+		        << "\"op\":\"" << EscapeJson(s.Op) << "\","
+		        << "\"description\":\"" << EscapeJson(s.Description) << "\","
+		        << "\"start_timestamp\":" << s.StartTimestamp << ","
+		        << "\"timestamp\":" << s.Timestamp << ","
+		        << "\"status\":\"" << EscapeJson(s.Status) << "\""
+		        << "}";
+	}
+
+	payload << "]}";
+
+	return BuildEnvelope(event_id, environment, release, "transaction", payload.str());
 }
 
 } // namespace Sentry

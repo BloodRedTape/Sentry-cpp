@@ -49,4 +49,25 @@ struct LogItem {
 	std::string Message;
 };
 
+struct Span {
+	std::string SpanId;
+	std::string ParentSpanId;
+	std::string Op;
+	std::string Description;
+	double      StartTimestamp = 0.0;
+	double      Timestamp      = 0.0;
+	std::string Status         = "ok";
+};
+
+struct TransactionEvent {
+	std::string                        Name;
+	std::string                        Op;
+	std::map<std::string, std::string> Tags;
+	std::vector<Span>                  Spans;
+	double                             StartTimestamp = 0.0;
+	double                             Timestamp      = 0.0;
+
+	std::string ToEnvelopePayload(const std::string& release, const std::string& environment, const std::string& service = {}) const;
+};
+
 } // namespace Sentry
