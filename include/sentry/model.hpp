@@ -1,0 +1,52 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <map>
+#include <cstdint>
+
+namespace Sentry {
+
+enum class Level { Debug, Info, Warning, Error, Fatal };
+
+const char* ToString(Level level);
+
+struct Breadcrumb {
+	Level       Level   = Level::Info;
+	std::string Message;
+};
+
+struct Frame {
+	std::string    Function;
+	std::string    Module;
+	std::uintptr_t Address    = 0;
+	std::uintptr_t SymbolAddr = 0;
+	std::size_t    Offset     = 0;
+};
+
+struct ExceptionEvent {
+	Level                              Level       = Level::Error;
+	std::string                        Type;
+	std::string                        Value;
+	std::vector<Frame>                 Stacktrace;
+	std::vector<Breadcrumb>            Breadcrumbs;
+	std::map<std::string, std::string> Tags;
+
+	std::string ToEnvelopePayload(const std::string& release, const std::string& environment, const std::string& service = {}) const;
+};
+
+struct MessageEvent {
+	Level                              Level   = Level::Warning;
+	std::string                        Message;
+	std::vector<Breadcrumb>            Breadcrumbs;
+	std::map<std::string, std::string> Tags;
+
+	std::string ToEnvelopePayload(const std::string& release, const std::string& environment, const std::string& service = {}) const;
+};
+
+struct LogItem {
+	Level       Level   = Level::Info;
+	std::string Message;
+};
+
+} // namespace Sentry
