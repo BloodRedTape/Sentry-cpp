@@ -108,13 +108,13 @@ std::string BuildEnvelope(const std::string& event_id, const std::string& enviro
 
 namespace Sentry {
 
-const char* ToString(Level level) {
+const char* ToString(ErrorLevel level) {
 	switch (level) {
-	case Level::Debug:   return "debug";
-	case Level::Info:    return "info";
-	case Level::Warning: return "warning";
-	case Level::Error:   return "error";
-	case Level::Fatal:   return "fatal";
+	case ErrorLevel::Debug:   return "debug";
+	case ErrorLevel::Info:    return "info";
+	case ErrorLevel::Warning: return "warning";
+	case ErrorLevel::Error:   return "error";
+	case ErrorLevel::Fatal:   return "fatal";
 	}
 	return "error";
 }

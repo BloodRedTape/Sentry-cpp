@@ -7,12 +7,12 @@
 
 namespace Sentry {
 
-enum class Level { Debug, Info, Warning, Error, Fatal };
+enum class ErrorLevel { Debug, Info, Warning, Error, Fatal };
 
-const char* ToString(Level level);
+const char* ToString(ErrorLevel level);
 
 struct Breadcrumb {
-	Level       Level   = Level::Info;
+	ErrorLevel       Level = ErrorLevel::Info;
 	std::string Message;
 };
 
@@ -25,7 +25,7 @@ struct Frame {
 };
 
 struct ExceptionEvent {
-	Level                              Level       = Level::Error;
+	ErrorLevel                              Level  = ErrorLevel::Error;
 	std::string                        Type;
 	std::string                        Value;
 	std::vector<Frame>                 Stacktrace;
@@ -36,7 +36,7 @@ struct ExceptionEvent {
 };
 
 struct MessageEvent {
-	Level                              Level   = Level::Warning;
+	ErrorLevel                              Level = ErrorLevel::Warning;
 	std::string                        Message;
 	std::vector<Breadcrumb>            Breadcrumbs;
 	std::map<std::string, std::string> Tags;
@@ -45,7 +45,7 @@ struct MessageEvent {
 };
 
 struct LogItem {
-	Level       Level   = Level::Info;
+	ErrorLevel       Level = ErrorLevel::Info;
 	std::string Message;
 };
 
